@@ -1,0 +1,387 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fallingforyou — The 1975</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at center, #292929, #111 60%, #050505);
+    color: white;
+    font-family: Georgia, serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.container {
+    width: 90%;
+    max-width: 700px;
+    text-align: center;
+}
+
+h1 {
+    font-size: 36px;
+    font-weight: normal;
+    letter-spacing: 5px;
+    margin-bottom: 10px;
+}
+
+.artist {
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    color: #999;
+    letter-spacing: 4px;
+    margin-bottom: 55px;
+}
+
+.lyrics-window {
+    height: 260px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 35px;
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        black 20%,
+        black 80%,
+        transparent
+    );
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        black 20%,
+        black 80%,
+        transparent
+    );
+}
+
+.lyrics {
+    position: absolute;
+    width: 100%;
+    top: 0;
+    left: 0;
+    transform: translateY(97.5px);
+    transition: transform 0.45s ease;
+}
+
+.line {
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    color: #777;
+    opacity: 0.35;
+    font-size: 20px;
+    line-height: 1.25;
+    text-align: center;
+    transition: color 0.3s ease, opacity 0.3s ease, font-size 0.3s ease;
+}
+
+.line.active {
+    color: white;
+    opacity: 1;
+    font-size: 25px;
+    text-shadow: 0 0 18px rgba(255,255,255,0.3);
+}
+
+.controls {
+    max-width: 420px;
+    margin: auto;
+}
+
+button {
+    background: transparent;
+    color: white;
+    border: 1px solid #888;
+    border-radius: 30px;
+    padding: 12px 35px;
+    cursor: pointer;
+    font-size: 12px;
+    letter-spacing: 3px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: white;
+    color: black;
+}
+
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 25px;
+    color: #aaa;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+}
+
+input[type="range"] {
+    flex: 1;
+    accent-color: white;
+    cursor: pointer;
+}
+
+.footer {
+    margin-top: 50px;
+    color: #555;
+    font-family: Arial, sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+}
+
+@media (max-width: 500px) {
+    h1 {
+        font-size: 28px;
+    }
+
+    .line {
+        font-size: 17px;
+    }
+
+    .line.active {
+        font-size: 21px;
+    }
+
+    .artist {
+        margin-bottom: 35px;
+    }
+
+    .lyrics-window {
+        height: 230px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>fallingforyou</h1>
+    <div class="artist">THE 1975</div>
+
+    <div class="lyrics-window" id="lyricsWindow">
+        <div class="lyrics" id="lyrics"></div>
+    </div>
+
+    <div class="controls">
+
+        <button id="playButton">PLAY</button>
+
+        <div class="progress-container">
+            <span id="currentTime">0:00</span>
+
+            <input
+                type="range"
+                id="progress"
+                min="0"
+                max="100"
+                value="0"
+            >
+
+            <span id="duration">0:00</span>
+        </div>
+
+    </div>
+
+    <div class="footer">A SONG FOR YOU</div>
+
+</div>
+
+<audio id="song" preload="metadata">
+    <source src="./song.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+// AUDIO ELEMENTS
+const song = document.getElementById("song");
+const playButton = document.getElementById("playButton");
+const progress = document.getElementById("progress");
+const currentTimeLabel = document.getElementById("currentTime");
+const durationLabel = document.getElementById("duration");
+const lyricsBox = document.getElementById("lyrics");
+const lyricsWindow = document.getElementById("lyricsWindow");
+
+// VOCALS START AT EXACTLY 0:21
+const VOCAL_START = 21;
+
+// LYRICS TIMESTAMPS
+// Keep your own lyric text in these entries.
+// Times are seconds after vocals begin.
+
+
+const lines = [
+    [21.85, "YOUR FIRST LYRIC"],
+    [27.93, "YOUR SECOND LYRIC"],
+    [30.95, "YOUR THIRD LYRIC"],
+    [38.74, "YOUR FOURTH LYRIC"],
+    [42.60, "YOUR FIFTH LYRIC"],
+    [50.46, "YOUR SIXTH LYRIC"],
+    [53.07, "YOUR SEVENTH LYRIC"],
+    [61.41, "YOUR EIGHTH LYRIC"],
+    [68.68, "YOUR NINTH LYRIC"],
+    [73.85, "YOUR TENTH LYRIC"],
+    [79.51, "YOUR ELEVENTH LYRIC"],
+    [85.13, "YOUR TWELFTH LYRIC"],
+    [91.01, "YOUR THIRTEENTH LYRIC"],
+    [96.57, "YOUR FOURTEENTH LYRIC"],
+    [102.29, "YOUR FIFTEENTH LYRIC"],
+    [107.79, "YOUR SIXTEENTH LYRIC"],
+    [112.39, "YOUR SEVENTEENTH LYRIC"],
+    [118.32, "YOUR EIGHTEENTH LYRIC"],
+    [121.33, "YOUR NINETEENTH LYRIC"],
+    [129.08, "YOUR TWENTIETH LYRIC"],
+    [137.08, "YOUR TWENTY-FIRST LYRIC"],
+    [140.85, "YOUR TWENTY-SECOND LYRIC"],
+    [149.21, "YOUR TWENTY-THIRD LYRIC"],
+    [157.72, "YOUR TWENTY-FOURTH LYRIC"],
+    [163.68, "YOUR TWENTY-FIFTH LYRIC"],
+    [169.68, "YOUR TWENTY-SIXTH LYRIC"],
+    [174.92, "YOUR TWENTY-SEVENTH LYRIC"],
+    [180.64, "YOUR TWENTY-EIGHTH LYRIC"],
+    [187.72, "YOUR TWENTY-NINTH LYRIC"],
+    [193.68, "YOUR THIRTIETH LYRIC"],
+    [199.05, "YOUR THIRTY-FIRST LYRIC"],
+    [204.92, "YOUR THIRTY-SECOND LYRIC"],
+    [211.41, "YOUR THIRTY-THIRD LYRIC"],
+    [216.82, "YOUR THIRTY-FOURTH LYRIC"],
+    [222.59, "YOUR THIRTY-FIFTH LYRIC"],
+    [228.17, "YOUR THIRTY-SIXTH LYRIC"],
+    [233.95, "YOUR THIRTY-SEVENTH LYRIC"],
+    [239.44, "YOUR THIRTY-EIGHTH LYRIC"],
+    [245.21, "YOUR THIRTY-NINTH LYRIC"]
+];
+
+
+// CREATE LYRIC ELEMENTS
+lines.forEach(([time, text]) => {
+    const line = document.createElement("div");
+    line.className = "line";
+    line.textContent = text;
+    lyricsBox.appendChild(line);
+});
+
+const elements = [...lyricsBox.querySelectorAll(".line")];
+
+// FORMAT TIME
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return "0:00";
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+
+    return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+// PLAY AND PAUSE
+playButton.addEventListener("click", async () => {
+    if (song.paused) {
+        try {
+            await song.play();
+        } catch (error) {
+            console.error("Playback failed:", error);
+            alert("Audio couldn't play. Check your song.mp3 file and repository.");
+        }
+    } else {
+        song.pause();
+    }
+});
+
+// BUTTON TEXT
+song.addEventListener("play", () => {
+    playButton.textContent = "PAUSE";
+});
+
+song.addEventListener("pause", () => {
+    playButton.textContent = "PLAY";
+});
+
+// LOAD SONG DURATION
+song.addEventListener("loadedmetadata", () => {
+    durationLabel.textContent = formatTime(song.duration);
+});
+
+// UPDATE PROGRESS AND LYRICS
+song.addEventListener("timeupdate", () => {
+    if (Number.isFinite(song.duration)) {
+        progress.value = (song.currentTime / song.duration) * 100;
+        currentTimeLabel.textContent = formatTime(song.currentTime);
+    }
+
+    updateLyrics();
+});
+
+// SEEK THROUGH SONG
+progress.addEventListener("input", () => {
+    if (Number.isFinite(song.duration)) {
+        song.currentTime = (progress.value / 100) * song.duration;
+        currentTimeLabel.textContent = formatTime(song.currentTime);
+        updateLyrics();
+    }
+});
+
+// HIGHLIGHT AND SCROLL LYRICS
+function updateLyrics() {
+    const elapsed = song.currentTime - VOCAL_START;
+
+    let active = -1;
+
+    for (let i = 0; i < lines.length; i++) {
+        if (elapsed >= lines[i][0]) {
+            active = i;
+        } else {
+            break;
+        }
+    }
+
+    elements.forEach((element, index) => {
+        element.classList.toggle("active", index === active);
+    });
+
+    if (active >= 0) {
+        const windowHeight = lyricsWindow.clientHeight;
+        const activeElement = elements[active];
+
+        const targetOffset =
+            (windowHeight / 2) -
+            activeElement.offsetTop -
+            (activeElement.offsetHeight / 2);
+
+        lyricsBox.style.transform = `translateY(${targetOffset}px)`;
+    } else {
+        lyricsBox.style.transform = "translateY(97.5px)";
+    }
+}
+
+// RESET WHEN SONG ENDS
+song.addEventListener("ended", () => {
+    song.currentTime = 0;
+    progress.value = 0;
+    currentTimeLabel.textContent = "0:00";
+    playButton.textContent = "PLAY";
+    updateLyrics();
+});
+
+// AUDIO LOADING ERRORS
+song.addEventListener("error", () => {
+    console.error("Audio loading error:", song.error);
+    console.error("Audio source:", song.currentSrc);
+});
+
+</script>
+
+</body>
+</html>
